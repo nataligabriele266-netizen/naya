@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard do Médico - Triagem Naya</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fce7f3; /* Rosa muito claro */
+        }
+        .dashboard-container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .case-card {
+            background-color: #fbcfe8; /* Rosa claro */
+            border-left: 5px solid #d946ef; /* Rosa choque */
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .case-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+        }
+        .case-card h3 {
+            font-weight: 700;
+            color: #831843; /* Rosa escuro */
+            margin-bottom: 0.5rem;
+        }
+        .case-card p {
+            color: #831843; /* Rosa escuro */
+            font-size: 0.9rem;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <h1 class="text-3xl font-bold text-pink-600 mb-6">Casos Encaminhados</h1>
+        <div id="loading-message" class="text-center text-gray-500 mt-10">
+            <p>Carregando casos...</p>
+        </div>
+        <div id="cases-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
+            </div>
+        <div id="no-data-message" class="text-center text-gray-500 mt-10 hidden">
+            <p>Nenhum caso encaminhado para sua avaliação.</p>
+        </div>
+        <div id="error-message" class="text-center text-red-500 mt-10 hidden">
+            <p>Erro ao carregar os dados. Tente novamente mais tarde.</p>
+        </div>
+    </div>
+
+    <script>
+        const casesList = document.getElementById('cases-list');
+        const loadingMessage = document.getElementById('loading-message');
+        const noDataMessage = document.getElementById('no-data-message');
+        const errorMessage = document.getElementById('error-message');
+        
+        async function fetchCases() {
+            loadingMessage.classList.remove('hidden');
+            casesList.classList.add('hidden');
+            noDataMessage.classList.add('hidden');
+            errorMessage.classList.add('hidden');
+            
+            try {
+                const response = await fetch('/api/cases');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success) {
+                        renderCases(data.cases);
+                    } else {
+                        errorMessage.textContent = data.message || 'Erro ao carregar os dados.';
+                        errorMessage.classList.remove('hidden');
+                    }
+                } else {
+                    errorMessage.textContent = 'Erro ao conectar com o servidor. Código: ' + response.status;
+                    errorMessage.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Erro ao conectar com o servidor:', error);
+                errorMessage.textContent = 'Não foi possível conectar com o servidor. Verifique a URL.';
+                errorMessage.classList.remove('hidden');
+            } finally {
+                loadingMessage.classList.add('hidden');
+            }
+        }
+
+        function renderCases(cases) {
+            const forwardedCases = cases.filter(c => c.status === 'encaminhado');
+            if (forwardedCases.length === 0) {
+                noDataMessage.classList.remove('hidden');
+                return;
+            }
+            
+            casesList.classList.remove('hidden');
+            casesList.innerHTML = '';
+            forwardedCases.forEach(caseData => {
+                const card = document.createElement('div');
+                card.className = 'case-card';
+                card.innerHTML = `
+                    <h3 class="text-xl">Paciente: ${caseData.anamnese.nome}</h3>
+                    <p class="mt-2"><b>Queixa Principal:</b> ${caseData.anamnese.queixa_principal}</p>
+                    <p><b>Triagem iniciada em:</b> ${new Date(caseData.timestamp_criacao._seconds * 1000).toLocaleString('pt-BR')}</p>
+                `;
+                
+                card.addEventListener('click', () => {
+                    window.location.href = `/acessomedico/${caseData.case_id}`;
+                });
+
+                casesList.appendChild(card);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', fetchCases);
+    </script>
+</body>
+</html>

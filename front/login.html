@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Triagem Naya</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fce7f3; /* Rosa muito claro */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
+        <div class="text-center">
+            <h1 class="text-4xl font-extrabold text-pink-600">Naya</h1>
+            <p class="text-gray-500 mt-2">Triagem médica inteligente</p>
+        </div>
+        
+        <form id="login-form" class="mt-8 space-y-6">
+            <div>
+                <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+                <input type="email" id="email" name="email" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-pink-500 focus:border-pink-500">
+            </div>
+            <div>
+                <label for="password" class="block text-sm font-medium text-gray-700">Senha</label>
+                <input type="password" id="password" name="password" required class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-pink-500 focus:border-pink-500">
+            </div>
+            <div>
+                <button type="submit" class="w-full py-3 px-4 rounded-lg bg-pink-600 text-white font-semibold shadow-lg hover:bg-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2">
+                    Entrar
+                </button>
+            </div>
+        </form>
+        <div id="login-status" class="mt-4 text-center text-sm"></div>
+    </div>
+
+    <script>
+        const loginForm = document.getElementById('login-form');
+        const loginStatus = document.getElementById('login-status');
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            loginStatus.textContent = 'Verificando...';
+            loginStatus.className = 'mt-4 text-center text-sm text-gray-500';
+
+            const email = loginForm.email.value;
+            const password = loginForm.password.value;
+            
+            try {
+                // Envia as credenciais para o backend
+                const response = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password }),
+                });
+                
+                const data = await response.json();
+                
+                // Se o login for bem-sucedido, redireciona para a URL recebida do servidor
+                if (data.success) {
+                    loginStatus.textContent = 'Login bem-sucedido!';
+                    loginStatus.className = 'mt-4 text-center text-sm text-green-600';
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url;
+                    }, 500);
+                } else {
+                    // Exibe a mensagem de erro recebida do servidor
+                    loginStatus.textContent = data.message;
+                    loginStatus.className = 'mt-4 text-center text-sm text-red-600';
+                }
+            } catch (error) {
+                console.error('Erro de rede:', error);
+                loginStatus.textContent = 'Erro de conexão com o servidor. Tente novamente.';
+                loginStatus.className = 'mt-4 text-center text-sm text-red-600';
+            }
+        });
+    </script>
+</body>
+</html>

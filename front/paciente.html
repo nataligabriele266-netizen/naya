@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Triagem Virtual Naya</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fce7f3;
+            transition: background-color 0.3s ease;
+        }
+        .chat-container {
+            max-width: 600px;
+            margin: 2rem auto;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background-color: white;
+            height: 90vh;
+        }
+        .chat-box {
+            flex-grow: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .message {
+            max-width: 80%;
+            padding: 0.75rem 1rem;
+            border-radius: 1.2rem;
+            color: black;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+        .message.bot {
+            background-color: #fbcfe8;
+            align-self: flex-start;
+            border-bottom-left-radius: 0.2rem;
+        }
+        .message.user {
+            background-color: #f472b6;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 0.2rem;
+        }
+        .input-area {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            border-top: 1px solid #e5e7eb;
+            background-color: #ffffff;
+            gap: 0.5rem;
+        }
+        .input-area input {
+            flex-grow: 1;
+            border-radius: 9999px;
+            border: 1px solid #d1d5db;
+            padding: 0.75rem 1.25rem;
+            outline: none;
+        }
+        .input-area button {
+            background-color: #f472b6;
+            color: white;
+            padding: 0.75rem 1.25rem;
+            border-radius: 9999px;
+            transition: background-color 0.2s ease;
+            cursor: pointer;
+        }
+        .input-area button:hover {
+            background-color: #ec4899;
+        }
+        .input-area button#skip-button {
+            background-color: #9ca3af;
+            color: white;
+        }
+        .input-area button#skip-button:hover {
+            background-color: #6b7280;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 1rem;
+            color: #9ca3af;
+        }
+        .hidden {
+            display: none;
+        }
+        .sugestoes-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            justify-content: center;
+        }
+        .sugestao-card {
+            background-color: #f9fafb;
+            border: 1px solid #fbcfe8;
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            width: 150px;
+        }
+        .sugestao-card:hover {
+            background-color: #fce7f3;
+            transform: translateY(-2px);
+        }
+        .sugestao-card img {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            margin: 0 auto 0.5rem;
+            border-radius: 0.5rem;
+        }
+        .sugestao-nome {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #374151;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .suggestion-chip {
+            background-color: #e0e7ff;
+            color: #1e40af;
+            font-size: 0.8rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .suggestion-chip:hover {
+            background-color: #c7d2fe;
+        }
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            max-width: 90%;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+<div class="chat-container">
+    <div class="bg-pink-500 text-white p-4 text-center text-lg font-bold rounded-t-2xl">
+        Triagem Virtual Naya
+    </div>
+    <div class="chat-box" id="chat-box">
+    </div>
+    <div class="loading text-gray-500 text-sm">Digitando...</div>
+    <div class="input-area" id="input-area">
+        <input type="text" id="user-input" placeholder="Digite sua resposta..." class="w-full">
+        <button id="send-button">Enviar</button>
+        <button id="skip-button">Pular</button>
+    </div>
+    
+    <div class="hidden" id="final-message-container" style="padding: 1.5rem; text-align: center;">
+        <h3 class="text-lg font-bold mb-4">Triagem finalizada!</h3>
+        <p class="mb-4 text-gray-700">Obrigado por completar a triagem. Suas informações foram enviadas para análise. Aguarde novas instruções de nossa equipe.</p>
+    </div>
+</div>
+
+<div id="consent-modal" class="modal">
+    <div class="modal-content">
+        <h3 class="text-xl font-bold mb-4">Termos de Consentimento</h3>
+        <p class="mb-6">Todas as pessoas autorizadas pelo hospital terão acesso a esses dados. Você está de acordo com isso?</p>
+        <button id="consent-yes-button" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-6 rounded-full mr-4">Sim</button>
+        <button id="consent-no-button" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-full">Não</button>
+    </div>
+</div>
+
+<script>
+    let currentQuestion = null;
+    let anamnesisData = {};
+    let caseId = `case_${Date.now()}`;
+    let fluxo = ["nome", "idade", "queixa_principal", "localizacao_lesoes", "inicio_sintomas", "caracteristicas_lesoes", "fatores_desencadeantes", "exposicao_solar", "historico_familiar", "historico_familiar_quais", "doencas_pre_existentes", "doencas_pre_existentes_quais", "alergias", "alergias_quais", "medicamentos_continuos", "medicamentos_continuos_quais", "medicamentos_recentes", "medicamentos_recentes_quais", "finalizado"];
+
+    const chatBox = document.getElementById('chat-box');
+    const userInput = document.getElementById('user-input');
+    const sendButton = document.getElementById('send-button');
+    const skipButton = document.getElementById('skip-button');
+    const loadingIndicator = document.querySelector('.loading');
+    const inputArea = document.getElementById('input-area');
+    const consentModal = document.getElementById('consent-modal');
+    const consentYesButton = document.getElementById('consent-yes-button');
+    const consentNoButton = document.getElementById('consent-no-button');
+    const finalMessageContainer = document.getElementById('final-message-container');
+
+    // Funções de utilidade
+    function addMessage(text, sender) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${sender}`;
+        messageDiv.innerHTML = text;
+        chatBox.appendChild(messageDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function addSuggestions(sugestoes) {
+        const sugestoesContainer = document.createElement('div');
+        sugestoesContainer.className = 'sugestoes-container';
+        sugestoes.forEach(sugestao => {
+            const card = document.createElement('div');
+            card.className = 'sugestao-card';
+            card.setAttribute('data-medicamento', sugestao.nome);
+            card.addEventListener('click', () => {
+                const medicamento = card.getAttribute('data-medicamento');
+                sendMessage(medicamento, 'selecao_remedio');
+            });
+
+            const mimeType = sugestao.mime_type || 'image/png';
+            const imgSrc = sugestao.base64_image ? `data:${mimeType};base64,${sugestao.base64_image}` : 'https://placehold.co/80x80/E0E7FF/1E40AF?text=Sem+imagem';
+
+            const imgElement = document.createElement('img');
+            imgElement.src = imgSrc;
+            imgElement.alt = sugestao.nome;
+            imgElement.style.width = '80px';
+            imgElement.style.height = '80px';
+            imgElement.style.objectFit = 'contain';
+            imgElement.style.margin = '0 auto 0.5rem';
+            imgElement.style.borderRadius = '0.5rem';
+
+            const nameDiv = document.createElement('div');
+            nameDiv.className = 'sugestao-nome';
+            nameDiv.textContent = sugestao.nome;
+
+            card.appendChild(imgElement);
+            card.appendChild(nameDiv);
+            sugestoesContainer.appendChild(card);
+        });
+
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'message bot';
+        messageDiv.appendChild(sugestoesContainer);
+        chatBox.appendChild(messageDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        inputArea.classList.add('hidden');
+    }
+
+    function showTypingIndicator() {
+        loadingIndicator.style.display = 'block';
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function hideTypingIndicator() {
+        loadingIndicator.style.display = 'none';
+    }
+
+    function showConsentModal() {
+        consentModal.style.display = 'flex';
+        inputArea.classList.add('hidden');
+    }
+
+    function hideConsentModal() {
+        consentModal.style.display = 'none';
+        inputArea.classList.remove('hidden');
+    }
+
+    async function getInitialMessage() {
+        showTypingIndicator();
+        try {
+            const response = await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pergunta_atual_key: currentQuestion, message: '' })
+            });
+            const data = await response.json();
+            hideTypingIndicator();
+            addMessage(data.response_text, 'bot');
+            currentQuestion = data.next_question_key;
+        } catch (error) {
+            console.error('Erro ao comunicar com a API:', error);
+            hideTypingIndicator();
+            addMessage('Não foi possível conectar com o servidor. Por favor, tente novamente mais tarde.', 'bot');
+        }
+    }
+    
+    async function sendMessage(message, questionKey) {
+        if (questionKey !== 'selecao_remedio') {
+            addMessage(message, 'user');
+        } else {
+            addMessage(`Selecionei: ${message}`, 'user');
+        }
+
+        userInput.value = '';
+        showTypingIndicator();
+        
+        const existingSuggestions = chatBox.querySelector('.sugestoes-container');
+        if (existingSuggestions) {
+            existingSuggestions.remove();
+        }
+
+        anamnesisData[questionKey] = message;
+
+        try {
+            const response = await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pergunta_atual_key: questionKey, message: message })
+            });
+            const data = await response.json();
+            hideTypingIndicator();
+
+            if (data.sugestoes && data.sugestoes.length > 0) {
+                addMessage(data.response_text, 'bot');
+                addSuggestions(data.sugestoes);
+            } else {
+                addMessage(data.response_text, 'bot');
+                inputArea.classList.remove('hidden');
+            }
+            
+            currentQuestion = data.next_question_key;
+
+            if (currentQuestion === "finalizado") {
+                inputArea.classList.add('hidden');
+                finalMessageContainer.classList.remove('hidden');
+                saveAnamnesisData();
+            }
+
+        } catch (error) {
+            console.error("Erro no servidor:", error);
+            hideTypingIndicator();
+            addMessage("Ocorreu um erro. Por favor, tente novamente.", "bot");
+        }
+    }
+
+    async function saveAnamnesisData() {
+        try {
+            const response = await fetch('/save_anamnesis', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ anamnesis: anamnesisData, case_id: caseId })
+            });
+            const data = await response.json();
+            if (response.ok) {
+                console.log("Anamnese salva com sucesso:", data);
+            } else {
+                console.error("Falha ao salvar a anamnese:", data);
+            }
+        } catch (error) {
+            console.error("Erro ao salvar anamnese:", error);
+        }
+    }
+
+    sendButton.addEventListener('click', () => {
+        const userMessage = userInput.value.trim();
+        if (userMessage) {
+            sendMessage(userMessage, currentQuestion);
+            userInput.value = '';
+        }
+    });
+
+    userInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            sendButton.click();
+        }
+    });
+
+    skipButton.addEventListener('click', () => {
+        sendMessage("pular", currentQuestion);
+    });
+
+    consentYesButton.addEventListener('click', async () => {
+        hideConsentModal();
+        await getInitialMessage();
+    });
+
+    consentNoButton.addEventListener('click', () => {
+        hideConsentModal();
+        addMessage("Triagem cancelada. Obrigado!", "bot");
+        inputArea.classList.add('hidden');
+    });
+
+    document.addEventListener('DOMContentLoaded', showConsentModal);
+</script>
+
+</body>
+</html>

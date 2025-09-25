@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes da Triagem - Médico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fce7f3; /* Rosa muito claro */
+        }
+        .container {
+            max-width: 900px;
+            margin: 2rem auto;
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .image-gallery {
+            display: flex;
+            justify-content: space-around;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .image-card {
+            flex-basis: 45%;
+            background-color: #fbcfe8; /* Rosa claro */
+            border-radius: 0.5rem;
+            padding: 1rem;
+            text-align: center;
+        }
+        .image-card img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 0.5rem;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="loading-message" class="text-center text-gray-500 mt-10">
+            <p>Carregando detalhes do caso...</p>
+        </div>
+        <div id="content" class="hidden">
+            <h1 class="text-3xl font-bold text-pink-600 mb-6">Avaliação do Caso de <span id="patient-name"></span></h1>
+            
+            <div id="anamnesis-section" class="mb-8">
+                <h2 class="text-2xl font-semibold text-pink-500 mb-4">Anamnese</h2>
+                <div id="anamnesis-data" class="bg-pink-50 p-6 rounded-lg">
+                    </div>
+            </div>
+
+            <div id="images-section" class="mb-8">
+                <h2 class="text-2xl font-semibold text-pink-500 mb-4">Imagens para Avaliação</h2>
+                <div id="image-gallery" class="image-gallery">
+                    </div>
+            </div>
+            
+            <div class="mt-6 text-center">
+                <button id="close-case-btn" class="bg-pink-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-pink-600 transition-colors">
+                    Fechar Caso
+                </button>
+            </div>
+            <div id="status-message" class="mt-2 text-center text-sm text-green-600 hidden"></div>
+        </div>
+    </div>
+
+    <script>
+        const caseId = window.location.pathname.split('/').pop();
+        const content = document.getElementById('content');
+        const loadingMessage = document.getElementById('loading-message');
+        const patientNameElement = document.getElementById('patient-name');
+        const anamnesisDataElement = document.getElementById('anamnesis-data');
+        const imageGalleryElement = document.getElementById('image-gallery');
+        const closeCaseBtn = document.getElementById('close-case-btn');
+        const statusMessage = document.getElementById('status-message');
+
+        async function fetchCaseDetails() {
+            loadingMessage.classList.remove('hidden');
+            content.classList.add('hidden');
+            try {
+                const response = await fetch(`/api/case_details/${caseId}`);
+                const data = await response.json();
+                if (data.success) {
+                    renderCaseDetails(data.anamnesis);
+                    renderImages(data.images);
+                } else {
+                    anamnesisDataElement.innerHTML = `<p class="text-red-500">Erro: ${data.message}</p>`;
+                }
+            } catch (error) {
+                console.error('Erro ao carregar detalhes:', error);
+                anamnesisDataElement.innerHTML = `<p class="text-red-500">Não foi possível carregar os dados. Verifique a conexão com o servidor.</p>`;
+            } finally {
+                loadingMessage.classList.add('hidden');
+                content.classList.remove('hidden');
+            }
+        }
+
+        function renderCaseDetails(anamnesis) {
+            patientNameElement.textContent = anamnesis.nome;
+            let html = '';
+            for (const [key, value] of Object.entries(anamnesis)) {
+                const label = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                html += `
+                    <div class="mb-2">
+                        <span class="font-bold text-gray-700">${label}:</span> 
+                        <span class="text-gray-600">${value}</span>
+                    </div>
+                `;
+            }
+            anamnesisDataElement.innerHTML = html;
+        }
+
+        function renderImages(images) {
+            imageGalleryElement.innerHTML = '';
+            
+            if (images.rosto_original_link) {
+                imageGalleryElement.innerHTML += `
+                    <div class="image-card">
+                        <h4 class="font-semibold text-pink-700 mb-2">Rosto (Original)</h4>
+                        <img src="${images.rosto_original_link}" alt="Foto do Rosto Original">
+                    </div>
+                `;
+            }
+
+            if (images.lesao_original_link) {
+                imageGalleryElement.innerHTML += `
+                    <div class="image-card">
+                        <h4 class="font-semibold text-pink-700 mb-2">Lesão (Original)</h4>
+                        <img src="${images.lesao_original_link}" alt="Foto da Lesão Original">
+                    </div>
+                `;
+            }
+
+            if (images.lesao_processed_link) {
+                imageGalleryElement.innerHTML += `
+                    <div class="image-card">
+                        <h4 class="font-semibold text-pink-700 mb-2">Lesão (Processada)</h4>
+                        <img src="${images.lesao_processed_link}" alt="Foto da Lesão Processada">
+                    </div>
+                `;
+            }
+        }
+
+        closeCaseBtn.addEventListener('click', async () => {
+            statusMessage.textContent = 'Fechando caso...';
+            statusMessage.classList.remove('hidden');
+            closeCaseBtn.disabled = true;
+
+            try {
+                const response = await fetch(`/api/update_case_status/${caseId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: 'fechado' }),
+                });
+                const data = await response.json();
+                if (response.ok && data.success) {
+                    statusMessage.textContent = 'Caso fechado com sucesso!';
+                    setTimeout(() => {
+                        window.location.href = '/medico';
+                    }, 2000);
+                } else {
+                    statusMessage.textContent = `Erro ao fechar: ${data.message}`;
+                    closeCaseBtn.disabled = false;
+                }
+            } catch (error) {
+                statusMessage.textContent = 'Erro de conexão ao fechar o caso.';
+                closeCaseBtn.disabled = false;
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', fetchCaseDetails);
+    </script>
+</body>
+</html>
